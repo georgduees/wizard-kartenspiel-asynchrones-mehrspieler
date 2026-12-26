@@ -113,12 +113,14 @@ const name=c=>E.isMage(c)?'Magier':E.isFool(c)?'Narr':SUITS[E.suit(c)]+' '+E.val
 const face=c=>c>=52?`<b>${name(c)}</b><svg><use href="#${E.isMage(c)?'mage':'fool'}"/></svg>`:`<b>${E.val(c)}</b><svg><use href="#s${E.suit(c)}"/></svg>`;
 const attr=(c,x='')=>`class="card ${c>=52?'sp':''} ${x}" style="--c:${c>=52?'#2b0a13':COL[E.suit(c)]}"`;
 
+// Schon einmal beendet, hier oder auf einem anderen eigenen Gerät?
+const played=code=>Object.hasOwn(mem.get('results')||{},code)||remote.some(x=>x.id===uid&&Object.hasOwn(x.games||{},code));
 function start(code){
   const stash=mem.get('stash')||{};
   if(S&&S.phase!=='end'){if(S.code===code)return;if(S.attempt===1&&!R.isPractice(S.code))stash[S.code]=S}
   const open=stash[code];delete stash[code];mem.set('stash',stash);
   if(open){job++;S=open;return go()}
-  const tries=mem.get('tries')||{};tries[code]=(tries[code]||0)+1;mem.set('tries',tries);
+  const tries=mem.get('tries')||{};tries[code]=Math.max(tries[code]||0,played(code)?1:0)+1;mem.set('tries',tries);
   S={code,attempt:tries[code],done:[],ref:[],g:null,phase:''};job++;round(0);
 }
 function round(r){S.g=E.deal(S.code,r);S.phase=S.g.trump===null?'trump':'bid';if(S.phase==='trump'&&S.g.dealer){S.g.trump=E.botTrump(S.g.hands[S.g.dealer]);S.phase='bid'}go()}
