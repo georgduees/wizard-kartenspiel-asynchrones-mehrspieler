@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict'), R = require('./results.js');
+const a = { code: '2026-12-26', name: 'Anna Ö.', rounds: [[1, 1], [0, 1], [2, 2], [3, 1], [1, 1]], attempt: 1 };
+assert.equal(R.points(a.rounds), 30 - 10 + 40 - 20 + 30);
+assert.deepEqual(R.parse(R.format({ ...a, bot: 70 })), [a]);
+const b = { ...a, name: 'Ben', attempt: 2, rounds: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]] };
+assert.deepEqual(R.parse(`Hallo!\n${R.format(a)}\n\n[12:30] Ben: ${R.format(b)}\nhaha`), [a, b]);
+assert.deepEqual(R.parse(R.format(a).replace(/\n/g, '\r\n')), [a]);
+assert.deepEqual(R.parse('Stichprobe x: +999 Punkte'), []);
+assert.deepEqual(R.parse(R.format(a).replace('2 Karten: 1 von 1', '2 Karten: 9 von 9')), []);
+assert.equal(R.cleanCode(' Sofa Runde/../<b> '), 'sofa-rundeb');
+const same = { ...a, name: 'Zoe' };
+assert.deepEqual(R.rank([same, a, b, { name: 'x', rounds: 'kaputt' }]).map(r => [r.name, r.place]), [['Ben', 1], ['Anna Ö.', 2], ['Zoe', 2]]);
+console.log('results: ok');

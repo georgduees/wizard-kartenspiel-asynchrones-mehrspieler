@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stichprobe</title>
-<meta name="claude:search" content="Stichprobe ist ein Stich-Ansage-Kartenspiel für den Browser, ähnlich wie Wizard. Man spielt fünf kurze Runden gegen drei Bots (Eule, Fuchs, Elster) und sagt vorher an, wie viele Stiche man macht. Jeden Tag gibt es für alle dieselben Karten, per Kartencode auch eigene Partien; das Ergebnis lässt sich kopieren und vergleichen. Weinroter Spieltisch mit gezeichneten Karten.">
+<meta name="claude:search" content="Stichprobe ist ein Stich-Ansage-Kartenspiel für den Browser, ähnlich wie Wizard. Man spielt fünf kurze Runden gegen drei Bots (Eule, Fuchs, Elster) und sagt vorher an, wie viele Stiche man macht. Jeden Tag gibt es für alle dieselben Karten, per Kartencode auch eigene Partien; eine Rangliste vergleicht die Ergebnisse, auch per eingefügtem Text. Weinroter Spieltisch mit gezeichneten Karten.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#5c1226;--felt:#7f1d37;--deep:#430b1a;--ink:#fff3f0;--soft:#f0c3c4;--pink:#ff9fa8;--card:#fffdfa;--dark:#2b0a13}
@@ -17,7 +17,10 @@ button{background:var(--pink);color:var(--dark);cursor:pointer}
 button:hover{background:#ffc0c4}
 button.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #ffffff55}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-input[type=text]{font-size:17px;background:var(--card);color:var(--dark);width:12em;max-width:100%}
+textarea{font:inherit;width:100%;padding:10px 14px;border:0;border-radius:10px;resize:vertical}#pf label{width:100%}#pf span{align-self:center}
+#paste.wide{width:100%}
+#bt th,#bt td{text-align:right}#bt th:nth-child(-n+2),#bt td:nth-child(-n+2){text-align:left;overflow-wrap:anywhere}#bt td{font-size:18px}#bt td:last-child{font-weight:800}
+input[type=text],textarea{font-size:17px;background:var(--card);color:var(--dark);width:12em;max-width:100%}
 #table{position:relative;background:var(--felt);border:8px solid var(--deep);border-radius:44px;padding:12px 12px 16px;box-shadow:inset 0 0 0 2px #ffffff26}
 #bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seat{text-align:center;line-height:1.2;padding:4px 2px;border-radius:16px}
@@ -86,27 +89,35 @@ p{max-width:66ch}
 <div class="opts"><label><input type="checkbox" id="fast"> Schneller spielen</label><label><input type="checkbox" id="auto"> Einzige erlaubte Karte automatisch legen</label></div>
 </main>
 <section><h2>Punkte</h2><table><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table><p id="ref"></p></section>
+<section id="board"><h2>Rangliste</h2><p id="bcode"></p>
+<table id="bt"><thead><tr><th>Platz</th><th>Name</th><th>Getroffen</th><th>Punkte</th></tr></thead><tbody id="bb"></tbody></table><p id="bstate" role="status"></p>
+<div class="two"><div><label for="name">Dein Name in der Liste</label><input type="text" id="name" maxlength="24" autocomplete="nickname" placeholder="z. B. Anna"></div>
+<form id="pf"><label for="paste">Ergebnis von Freunden einfügen</label><textarea id="paste" class="wide" rows="3" placeholder="Kopierten Text hier einfügen"></textarea><button>Eintragen</button><span id="pmsg" role="status"></span></form></div></section>
 <section class="two">
-<div><h2>Gegen Freunde</h2><p>Die Tageskarten sind für alle gleich. Für eine eigene Partie denkt euch einen Kartencode aus: Wer denselben Code eingibt, bekommt dieselben Karten und dieselben Bots.</p>
+<div><h2>Gegen Freunde</h2><p>Die Tageskarten sind für alle gleich. Für eine eigene Partie denkt euch einen Kartencode aus: Wer denselben Code eingibt, bekommt dieselben Karten und dieselben Bots. In der Rangliste zählt nur der erste Versuch.</p>
 <form id="cf"><input type="text" id="code" maxlength="24" autocomplete="off" aria-label="Kartencode" placeholder="z. B. sofarunde"><button>Partie starten</button></form>
 <p><button class="ghost" id="daily">Tageskarten</button> <button class="ghost" id="rand">Zufällige Übung</button></p></div>
 <div><h2>So geht’s</h2><p>Fünf Runden mit 2, 4, 6, 8 und 10 Karten. Sag verdeckt an, wie viele Stiche du machst. Triffst du genau, gibt es 20 Punkte plus 10 pro Stich. Sonst verlierst du 10 Punkte pro Stich Abweichung.</p>
 <p>Die ausgespielte Farbe muss bedient werden, Magier und Narren gehen immer. Der erste Magier gewinnt den Stich, sonst der höchste Trumpf, sonst die höchste Karte der Farbe. Narren verlieren.</p>
 <p>Berta sagt vorsichtig an, Kuno zockt gern, Mira stört die anderen. Alle drei kennen nur ihre eigenen Karten.</p></div>
 </section>
-<script src="engine.js"></script>
+<script src="engine.js"></script><script src="results.js"></script>
 <script>{
-const E=Engine,$=i=>document.getElementById(i),NAMES=['Du','Berta','Kuno','Mira'],SUITS=['Feuer','Wasser','Laub','Sonne'],COL=['#b3221b','#14558f','#1f6630','#8a5a00'];
+const E=Engine,R=Results,$=i=>document.getElementById(i),NAMES=['Du','Berta','Kuno','Mira'],SUITS=['Feuer','Wasser','Laub','Sonne'],COL=['#b3221b','#14558f','#1f6630','#8a5a00'];
 const mem={get(k){try{return JSON.parse(localStorage.getItem('stichprobe-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('stichprobe-'+k,JSON.stringify(v))}catch{}}};
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const plus=n=>n>0?'+'+n:n<0?'−'+-n:'0',sum=a=>a.reduce((x,y)=>x+y,0),total=p=>sum(S.done.map(d=>d.pts[p]));
+const plus=R.plus,sum=a=>a.reduce((x,y)=>x+y,0),total=p=>sum(S.done.map(d=>d.pts[p]));
 let S,timer,job=0,peek=false;
 const name=c=>E.isMage(c)?'Magier':E.isFool(c)?'Narr':SUITS[E.suit(c)]+' '+E.val(c);
 const face=c=>c>=52?`<b>${name(c)}</b><svg><use href="#${E.isMage(c)?'mage':'fool'}"/></svg>`:`<b>${E.val(c)}</b><svg><use href="#s${E.suit(c)}"/></svg>`;
 const attr=(c,x='')=>`class="card ${c>=52?'sp':''} ${x}" style="--c:${c>=52?'#2b0a13':COL[E.suit(c)]}"`;
 
 function start(code){
+  const stash=mem.get('stash')||{};
+  if(S&&S.phase!=='end'){if(S.code===code)return;if(S.attempt===1&&!R.isPractice(S.code))stash[S.code]=S}
+  const open=stash[code];delete stash[code];mem.set('stash',stash);
+  if(open){job++;S=open;return go()}
   const tries=mem.get('tries')||{};tries[code]=(tries[code]||0)+1;mem.set('tries',tries);
   S={code,attempt:tries[code],done:[],ref:[],g:null,phase:''};job++;round(0);
 }
@@ -118,7 +129,7 @@ function go(){mem.set('game',S);peek=false;draw();clearTimeout(timer);
     else if(g.turn)timer=setTimeout(()=>{E.play(g,E.botCard(S.code,g,g.turn));go()},f?160:600);
     else if($('auto').checked&&E.legal(g.hands[0],g.trick).length===1)timer=setTimeout(()=>mine(E.legal(g.hands[0],g.trick)[0]),f?200:600);
   }
-  if(S.phase==='end')compare();
+  if(S.phase==='end'){compare();record()}
 }
 function close(){clearTimeout(timer);const g=S.g;E.closeTrick(g);
   if(!g.hands[0].length){S.done.push({bids:g.bids,won:g.won,pts:g.bids.map((b,p)=>E.score(b,g.won[p]))});S.phase=S.done.length===E.ROUNDS.length?'end':'sum'}go()}
@@ -148,7 +159,7 @@ function draw(){
   const ok=my?E.legal(g.hands[0],g.trick):[];
   $('hand').className=my?'my':'';
   $('hand').innerHTML=g.hands[0].map(c=>`<button ${attr(c)} data-c="${c}" aria-label="${name(c)}" ${ok.includes(c)?'':'disabled'}>${face(c)}</button>`).join('');
-  scores();
+  scores();board();
 }
 function scores(){
   $('th').innerHTML='<tr><th>Karten</th>'+NAMES.map((n,p)=>`<th class="${p?'':'me'}">${n}</th>`).join('')+'</tr>';
@@ -156,7 +167,72 @@ function scores(){
   $('tf').innerHTML='<tr><th>Summe</th>'+NAMES.map((_,p)=>`<td class="${p?'':'me'}">${plus(total(p))}</td>`).join('')+'</tr>';
   $('ref').textContent=S.phase!=='end'?'Am Ende siehst du auch, was ein Bot mit deinen Karten geholt hätte.':S.ref.length<5?'Ein Bot spielt gerade deine Karten nach …':`Ein Bot auf deinem Platz hätte mit denselben Karten ${plus(sum(S.ref))} Punkte geholt.`;
 }
-function share(){return`Stichprobe ${S.code}: ${plus(total(0))} Punkte${S.attempt>1?` (${S.attempt}. Versuch)`:''}\n`+S.done.map((d,r)=>`${E.ROUNDS[r]} Karten: ${d.won[0]} von ${d.bids[0]} ${d.won[0]===d.bids[0]?'✓':'✗'} ${plus(d.pts[0])}`).join('\n')+(S.ref.length===5?`\nBot mit denselben Karten: ${plus(sum(S.ref))}`:'')}
+const roundsOf=()=>S.done.map(d=>[d.bids[0],d.won[0]]);
+function share(){return R.format({code:S.code,name:myName(),rounds:roundsOf(),attempt:S.attempt,bot:S.ref.length===5?sum(S.ref):null})}
+
+/* Rangliste: eigene Ergebnisse, gemeinsame Datenbank (scores/<Nutzer-ID>) und eingefügte Texte. */
+const myName=()=>R.cleanName($('name').value);
+let db=null,uid=null,remote=[],ready=false,state='Die gemeinsame Liste wird geladen …',chain=Promise.resolve();
+function record(){
+  if(S.attempt===1){const all=mem.get('results')||{};if(!all[S.code]){all[S.code]=roundsOf();mem.set('results',all)}}
+  board();sync();
+}
+function rows(){
+  const code=S.code,out=[],own=(mem.get('results')||{})[code],has=o=>Object.hasOwn(o||{},code);
+  for(const x of remote)if(has(x.games))out.push({name:x.id===uid?myName()||'Du':R.cleanName(x.name)||'Ohne Namen',rounds:x.games[code],me:x.id===uid});
+  if(own&&!out.some(x=>x.me))out.push({name:myName()||'Du',rounds:own,me:true});
+  const friends=mem.get('friends')||{};
+  for(const f of has(friends)?friends[code]:[])if(!out.some(x=>x.name===f.name&&String(x.rounds)===String(f.rounds)))out.push(f);
+  return R.rank(out);
+}
+function board(){
+  if(!S)return;const list=rows();
+  $('bcode').textContent=S.code===today()?'Tageskarten von heute':R.isPractice(S.code)?'Übungspartie, zählt nur auf diesem Gerät':'Kartencode '+S.code;
+  $('bb').innerHTML=list.length?list.map(x=>`<tr class="${x.me?'me':''}"><td>${x.place}</td><td>${esc(x.name)}</td><td>${x.hits} von 5</td><td>${plus(x.pts)}</td></tr>`).join(''):'<tr><td colspan="4">Noch keine Ergebnisse. Spiel die Partie zu Ende oder füge eines ein.</td></tr>';
+  $('bstate').textContent=state;
+}
+const say=t=>{state=t;board()};
+// Schreibt nacheinander und nur, was in der gemeinsamen Liste noch fehlt. Vorhandenes wird nie überschrieben.
+function sync(){
+  if(!db||!uid||!ready)return;
+  chain=chain.then(async()=>{
+    const name=myName(),local=Object.entries(mem.get('results')||{}).filter(([c,d])=>!R.isPractice(c)&&R.valid(d));
+    if(!local.length)return;
+    if(!name)return say('Trag deinen Namen ein, dann erscheint dein Ergebnis auch bei den anderen.');
+    const ref=db.doc('scores/'+uid),snap=await ref.get(),old=snap.exists?snap.data():null;
+    if(snap.metadata?.fromCache)return say('Die gemeinsame Liste ist gerade nicht erreichbar. Dein Ergebnis ist hier gespeichert.');
+    const games=Object.fromEntries(local.filter(([c])=>!Object.hasOwn(old?.games||{},c)));
+    if(!old)await ref.set({name,games});
+    else if(Object.keys(games).length||old.name!==name)await ref.update({name,games});
+    say('Dein Name und dein Ergebnis stehen in der gemeinsamen Liste.');
+  }).catch(e=>say(e?.code==='invalid_argument'?'Du darfst hier nur mitlesen. Kopier dein Ergebnis und schick es den anderen zum Einfügen.':'Eintragen hat nicht geklappt. Dein Ergebnis ist hier gespeichert und wird beim nächsten Öffnen erneut gesendet.'));
+}
+async function connect(){
+  const off='Hier gibt es keine gemeinsame Liste. Tauscht Ergebnisse aus, indem ihr sie kopiert und einfügt.';
+  const late=setTimeout(()=>say('Die gemeinsame Liste ist gerade nicht erreichbar. Einfügen geht trotzdem.'),10000);
+  const stop=t=>{clearTimeout(late);say(t)};
+  try{
+    if(!window.claude?.use)return stop(off);
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d)return stop(off);
+    uid=await u?.id()??null;db=d;
+    db.collection('scores').onSnapshot(q=>{
+      remote=q.docs.map(x=>({id:x.id,...x.data()}));
+      if(q.metadata.fromCache||ready)return board();
+      ready=true;stop(uid?'Ergebnisse werden automatisch geteilt.':'Du kannst mitlesen. Zum Eintragen kopier dein Ergebnis und schick es den anderen.');sync();
+    },()=>{ready=false;stop('Die gemeinsame Liste ist gerade nicht erreichbar. Einfügen geht trotzdem.')});
+  }catch{stop(off)}
+}
+$('name').value=mem.get('name')||'';
+$('name').onchange=()=>{mem.set('name',myName());board();sync()};
+$('pf').onsubmit=e=>{e.preventDefault();
+  const found=R.parse($('paste').value),good=found.filter(f=>f.attempt===1&&f.name),all=mem.get('friends')||{};
+  for(const {code,name,rounds} of good)all[code]=[...(Object.hasOwn(all,code)?all[code]:[]).filter(f=>f.name!==name),{name,rounds}];
+  if(good.length){mem.set('friends',all);$('paste').value=''}
+  const other=good.filter(f=>f.code!==S.code).map(f=>f.code);
+  $('pmsg').textContent=!found.length?'Darin steckt kein vollständiges Ergebnis.':!good.length?(found.some(f=>!f.name)?'Im Ergebnis fehlt der Name.':'Nur der erste Versuch zählt.'):`${good.length===1?good[0].name+' ist':good.length+' Ergebnisse sind'} eingetragen${other.length?` (Code ${[...new Set(other)].join(', ')})`:''}.`;
+  board();
+};
 $('hand').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)mine(+b.dataset.c)};
 $('mid').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.b)bid(+b.dataset.b);
@@ -168,10 +244,10 @@ $('mid').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(share());b.textContent='Kopiert'}catch{const t=document.createElement('p');t.style.whiteSpace='pre-line';t.style.userSelect='all';t.textContent=share();b.replaceWith(t)}}
 };
 const practice=()=>start('übung-'+Math.random().toString(36).slice(2,7));
-$('cf').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toLowerCase().replace(/\s+/g,'-');if(c){$('code').value='';start(c);scrollTo(0,0)}else $('code').focus()};
+$('cf').onsubmit=e=>{e.preventDefault();const c=R.cleanCode($('code').value);if(c){$('code').value='';start(c);scrollTo(0,0)}else $('code').focus()};
 $('daily').onclick=()=>{start(today());scrollTo(0,0)};
 $('rand').onclick=()=>{practice();scrollTo(0,0)};
 for(const i of['fast','auto']){$(i).checked=!!mem.get(i);$(i).onchange=()=>{mem.set(i,$(i).checked);if(S.phase==='play')go()}}
-const boot=d=>{const s=d?.S||mem.get('game');const old=s&&s.phase==='end'&&/^\d{4}-/.test(s.code)&&s.code!==today();if(s?.g&&!old){S=s;go()}else start(today())};
-const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data);
+const boot=d=>{if(d?.paste)$('paste').value=d.paste;const s=d?.S||mem.get('game');const old=s&&s.phase==='end'&&/^\d{4}-/.test(s.code)&&s.code!==today();if(s?.g&&!old){S=s;go()}else start(today());connect()};
+const h=window.claude?.hot;h?.snapshot?.(()=>({S,paste:$('paste').value}));h?.ready?h.ready(boot):boot(h?.data);
 }</script></body></html>
