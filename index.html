@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stichprobe</title>
+<meta name="claude:search" content="Stichprobe ist ein Stich-Ansage-Kartenspiel für den Browser, ähnlich wie Wizard. Man spielt fünf kurze Runden gegen drei Bots (Eule, Fuchs, Elster) und sagt vorher an, wie viele Stiche man macht. Jeden Tag gibt es für alle dieselben Karten, per Kartencode auch eigene Partien; das Ergebnis lässt sich kopieren und vergleichen. Weinroter Spieltisch mit gezeichneten Karten.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#5c1226;--felt:#7f1d37;--deep:#430b1a;--ink:#fff3f0;--soft:#f0c3c4;--pink:#ff9fa8;--card:#fffdfa;--dark:#2b0a13}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Alegreya Sans","Trebuchet MS",sans-serif;overflow-x:clip}
+header,main,section{max-width:1000px;margin:auto;padding-inline:16px}
+header{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;padding-block:10px}
+h1{font:600 38px/1.05 "Grenze Gotisch",Georgia,serif;margin:0;margin-right:auto}
+h2{font:600 30px/1.1 "Grenze Gotisch",Georgia,serif;margin:0 0 10px}
+header p{margin:0;color:var(--soft)}
+button,input[type=text]{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;padding:6px 16px}
+button{background:var(--pink);color:var(--dark);cursor:pointer}
+button:hover{background:#ffc0c4}
+button.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px #ffffff55}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=text]{font-size:17px;background:var(--card);color:var(--dark);width:12em;max-width:100%}
+#table{position:relative;background:var(--felt);border:8px solid var(--deep);border-radius:44px;padding:12px 12px 16px;box-shadow:inset 0 0 0 2px #ffffff26}
+#bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seat{text-align:center;line-height:1.2;padding:4px 2px;border-radius:16px}
+.seat.on{background:#ffffff1f}
+.seat svg{display:block;width:68px;height:68px;margin:0 auto 2px}
+.seat b{display:block}
+.tally{color:var(--soft);font-size:16px}.tally.ok{color:#fff;font-weight:800}
+#mid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:226px;gap:8px}
+#trump{text-align:center;justify-self:start;font-size:15px;line-height:1.2}
+#trump .card{margin:0 auto 4px}
+#side{justify-self:end}
+#trick{position:relative;width:200px;height:216px}
+#trick .card{position:absolute}
+#trick .p0{left:69px;bottom:0}#trick .p1{left:0;top:58px;rotate:-5deg}#trick .p2{left:69px;top:0;rotate:2deg}#trick .p3{right:0;top:58px;rotate:6deg}
+#trick .win{box-shadow:0 0 0 4px var(--pink),0 3px 0 #0005;z-index:3}
+#ask{grid-column:1/-1;text-align:center}
+#ask p{max-width:none;margin:4px 0 10px;font-size:19px}
+#ask div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#ask div button{min-width:46px;padding:6px 12px}
+#msg{max-width:none;min-height:26px;margin:4px 0 8px;text-align:center;font-weight:700}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:92px}
+.card{display:block;position:relative;width:62px;height:90px;padding:0;border-radius:9px;background:var(--card);color:var(--c);box-shadow:0 3px 0 #0005;flex:none;text-align:left}
+.card b{position:absolute;left:6px;top:1px;font:800 22px/1.2 "Alegreya Sans",sans-serif}
+.card svg{position:absolute;left:15px;top:33px;width:40px;height:44px;overflow:visible}
+.card.sp svg{left:8px;top:26px;width:46px;height:48px}
+.card.sp b{font-size:15px;line-height:1.5}
+button.card:hover{background:#fff}
+#hand button.card:not(:disabled):hover{translate:0 -6px}
+#hand .card:disabled{cursor:default}
+#hand.my .card:disabled{background:#c99da3;color:#5a2430}
+@media(min-width:760px){#hand .card{width:76px;height:110px}#hand .card svg{left:18px;top:40px;width:48px;height:56px}#hand .card.sp svg{left:11px;top:34px;width:56px;height:60px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:translate .12s}#trick .new{animation:in .18s}@keyframes in{from{opacity:0;scale:1.15}}}
+@media(max-width:480px){header,main,section{padding-inline:8px}#table{border-width:5px;border-radius:28px;padding-inline:6px}#mid{gap:2px}#trick{width:186px}#trick .p0,#trick .p2{left:62px}#trick .p1{left:8px}#trick .p3{right:12px}#side button{padding:4px 5px;font-size:14px}#hand{gap:5px}#hand .card{width:58px}#hand .card svg{left:11px}#hand .card.sp svg{left:6px}#trump{font-size:14px}}
+.opts{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding-block:10px;color:var(--soft)}
+label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+section{padding-block:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid #ffffff2e}th:first-child{text-align:left}
+td small{display:block;color:var(--soft);font-size:14px}
+tfoot td,tfoot th{font-weight:800;font-size:21px;border:0}
+.me{background:#ffffff14}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 40px}
+form{display:flex;flex-wrap:wrap;gap:8px}
+p{max-width:66ch}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s0" viewBox="0 0 40 44"><path d="M20 1c2 9 14 14 14 27a14 15 0 0 1-28 0c0-7 4-10 5-16 3 2 5 5 5 8 4-5 5-12 4-19z" fill="#d8322a"/><path d="M20 22c1 5 7 7 7 13a7 7 0 0 1-14 0c0-5 5-8 7-13z" fill="#ffb27a"/></symbol>
+<symbol id="s1" viewBox="0 0 40 44"><path d="M20 1c5 10 14 17 14 27a14 15 0 0 1-28 0c0-10 9-17 14-27z" fill="#1c69b8"/><path d="M12 27c0 6 3 10 8 11" fill="none" stroke="#a9d6ff" stroke-width="3.5" stroke-linecap="round"/></symbol>
+<symbol id="s2" viewBox="0 0 40 44"><path d="M20 1c14 8 19 22 6 34h-12c-13-12-8-26 6-34z" fill="#2c7d3c"/><path d="M20 10v33M20 22l8-6M20 22l-8-6M20 31l9-6M20 31l-9-6" stroke="#b8e2a5" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="s3" viewBox="0 0 40 44"><path d="M20 1l4 9 9-4-3 10 9 6-9 6 3 10-9-4-4 9-4-9-9 4 3-10-9-6 9-6-3-10 9 4z" fill="#d18a00"/><circle cx="20" cy="22" r="8" fill="#ffd75e"/></symbol>
+<symbol id="mage" viewBox="0 0 46 48"><path d="M25 1c-3 12-10 22-13 35h24c-2-12-3-20-1-27 1-4-5-8-10-8z" fill="#6b2a7d"/><path d="M25 1c0 14 5 24 3 35h8c-2-12-3-20-1-27 1-4-5-8-10-8z" fill="#4c1a5c"/><ellipse cx="23" cy="38" rx="21" ry="6" fill="#6b2a7d"/><path d="M12 35c7 3 16 3 24 0v-4c-8 3-16 3-23 0z" fill="#ff9fa8"/><path d="M22 15l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#ffd75e"/></symbol>
+<symbol id="fool" viewBox="0 0 46 48"><path d="M10 36C10 22 4 18 3 24c-2-12 12-16 18 0z" fill="#d8322a"/><path d="M36 36c0-14 6-18 7-12 2-12-12-16-18 0z" fill="#1c69b8"/><path d="M11 36c2-14 6-24 12-31 6 7 10 17 12 31z" fill="#ffd75e"/><path d="M8 34h30v8H8z" fill="#2b0a13"/><circle cx="3" cy="26" r="3" fill="#d18a00"/><circle cx="43" cy="26" r="3" fill="#d18a00"/><circle cx="23" cy="5" r="3.5" fill="#d18a00"/></symbol>
+<symbol id="b1" viewBox="0 0 68 68"><circle cx="34" cy="34" r="33" fill="#f3b9a7"/><path d="M12 68c0-40 2-44 3-56 7 2 11 5 19 5s12-3 19-5c1 12 3 16 3 56z" fill="#8a5a3c"/><path d="M34 17c8 0 12-3 19-5 1 12 3 16 3 56H40z" fill="#6d442c"/><path d="M22 68c0-16 5-22 12-22s12 6 12 22z" fill="#ecd3b4"/><circle cx="24" cy="31" r="11" fill="#fff3e2"/><circle cx="44" cy="31" r="11" fill="#fff3e2"/><circle cx="25" cy="32" r="5" fill="#2b0a13"/><circle cx="43" cy="32" r="5" fill="#2b0a13"/><path d="M30 38h8l-4 9z" fill="#e79a1c"/><path d="M27 55l3 3 4-3 4 3 3-3" stroke="#8a5a3c" stroke-width="2" fill="none"/></symbol>
+<symbol id="b2" viewBox="0 0 68 68"><circle cx="34" cy="34" r="33" fill="#9ec9c4"/><path d="M10 6l16 12h16L58 6c2 18 0 28-8 38L34 60 18 44C10 34 8 24 10 6z" fill="#e06a26"/><path d="M34 18h8L58 6c2 18 0 28-8 38L34 60z" fill="#c2521a"/><path d="M14 13l8 7-7 6zM54 13l-8 7 7 6z" fill="#4a1a10"/><path d="M13 36c8 0 15 3 21 12 6-9 13-12 21-12-2 4-3 6-5 8L34 60 18 44z" fill="#fff3e2"/><path d="M20 31q5-5 9 1M39 32q4-6 9-1" stroke="#2b0a13" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="34" cy="57" rx="5" ry="4" fill="#2b0a13"/></symbol>
+<symbol id="b3" viewBox="0 0 68 68"><circle cx="34" cy="34" r="33" fill="#f2cf72"/><path d="M14 66c-2-34 6-54 24-54 14 0 19 10 18 20-1 14-4 20-4 34z" fill="#241a2c"/><path d="M22 67c0-14 8-22 18-22 8 0 11 6 12 21z" fill="#fff"/><path d="M50 24l17 8-17 6z" fill="#5b5563"/><path d="M50 32h17l-17 6z" fill="#3a3442"/><circle cx="42" cy="26" r="6" fill="#fff"/><circle cx="44" cy="26" r="3" fill="#241a2c"/><path d="M34 19l13 1" stroke="#7d6aa0" stroke-width="3" stroke-linecap="round"/><circle cx="54" cy="43" r="4" fill="none" stroke="#d18a00" stroke-width="2.5"/></symbol>
+</svg>
+<header><h1>Stichprobe</h1><p id="info"></p></header>
+<main>
+<div id="table">
+  <div id="bots"></div>
+  <div id="mid"></div>
+  <p id="msg" role="status"></p>
+  <div id="hand" aria-label="Deine Karten"></div>
+</div>
+<div class="opts"><label><input type="checkbox" id="fast"> Schneller spielen</label><label><input type="checkbox" id="auto"> Einzige erlaubte Karte automatisch legen</label></div>
+</main>
+<section><h2>Punkte</h2><table><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table><p id="ref"></p></section>
+<section class="two">
+<div><h2>Gegen Freunde</h2><p>Die Tageskarten sind für alle gleich. Für eine eigene Partie denkt euch einen Kartencode aus: Wer denselben Code eingibt, bekommt dieselben Karten und dieselben Bots.</p>
+<form id="cf"><input type="text" id="code" maxlength="24" autocomplete="off" aria-label="Kartencode" placeholder="z. B. sofarunde"><button>Partie starten</button></form>
+<p><button class="ghost" id="daily">Tageskarten</button> <button class="ghost" id="rand">Zufällige Übung</button></p></div>
+<div><h2>So geht’s</h2><p>Fünf Runden mit 2, 4, 6, 8 und 10 Karten. Sag verdeckt an, wie viele Stiche du machst. Triffst du genau, gibt es 20 Punkte plus 10 pro Stich. Sonst verlierst du 10 Punkte pro Stich Abweichung.</p>
+<p>Die ausgespielte Farbe muss bedient werden, Magier und Narren gehen immer. Der erste Magier gewinnt den Stich, sonst der höchste Trumpf, sonst die höchste Karte der Farbe. Narren verlieren.</p>
+<p>Berta sagt vorsichtig an, Kuno zockt gern, Mira stört die anderen. Alle drei kennen nur ihre eigenen Karten.</p></div>
+</section>
+<script src="engine.js"></script>
+<script>{
+const E=Engine,$=i=>document.getElementById(i),NAMES=['Du','Berta','Kuno','Mira'],SUITS=['Feuer','Wasser','Laub','Sonne'],COL=['#b3221b','#14558f','#1f6630','#8a5a00'];
+const mem={get(k){try{return JSON.parse(localStorage.getItem('stichprobe-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('stichprobe-'+k,JSON.stringify(v))}catch{}}};
+const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const plus=n=>n>0?'+'+n:n<0?'−'+-n:'0',sum=a=>a.reduce((x,y)=>x+y,0),total=p=>sum(S.done.map(d=>d.pts[p]));
+let S,timer,job=0,peek=false;
+const name=c=>E.isMage(c)?'Magier':E.isFool(c)?'Narr':SUITS[E.suit(c)]+' '+E.val(c);
+const face=c=>c>=52?`<b>${name(c)}</b><svg><use href="#${E.isMage(c)?'mage':'fool'}"/></svg>`:`<b>${E.val(c)}</b><svg><use href="#s${E.suit(c)}"/></svg>`;
+const attr=(c,x='')=>`class="card ${c>=52?'sp':''} ${x}" style="--c:${c>=52?'#2b0a13':COL[E.suit(c)]}"`;
+
+function start(code){
+  const tries=mem.get('tries')||{};tries[code]=(tries[code]||0)+1;mem.set('tries',tries);
+  S={code,attempt:tries[code],done:[],ref:[],g:null,phase:''};job++;round(0);
+}
+function round(r){S.g=E.deal(S.code,r);S.phase=S.g.trump===null?'trump':'bid';if(S.phase==='trump'&&S.g.dealer){S.g.trump=E.botTrump(S.g.hands[S.g.dealer]);S.phase='bid'}go()}
+function go(){mem.set('game',S);peek=false;draw();clearTimeout(timer);
+  const g=S.g,f=$('fast').checked;
+  if(S.phase==='play'){
+    if(g.trick.length===4)timer=setTimeout(close,f?700:1500);
+    else if(g.turn)timer=setTimeout(()=>{E.play(g,E.botCard(S.code,g,g.turn));go()},f?160:600);
+    else if($('auto').checked&&E.legal(g.hands[0],g.trick).length===1)timer=setTimeout(()=>mine(E.legal(g.hands[0],g.trick)[0]),f?200:600);
+  }
+  if(S.phase==='end')compare();
+}
+function close(){clearTimeout(timer);const g=S.g;E.closeTrick(g);
+  if(!g.hands[0].length){S.done.push({bids:g.bids,won:g.won,pts:g.bids.map((b,p)=>E.score(b,g.won[p]))});S.phase=S.done.length===E.ROUNDS.length?'end':'sum'}go()}
+function mine(c){const g=S.g;if(S.phase!=='play'||g.turn||g.trick.length>3||!E.legal(g.hands[0],g.trick).includes(c))return;E.play(g,c);go()}
+function bid(b){const g=S.g;g.bids=[b,1,2,3].map((x,p)=>p?E.botBid(S.code,g,p):b);S.phase='play';go()}
+function compare(){const id=job;const step=()=>{if(id!==job||S.ref.length===E.ROUNDS.length)return;S.ref.push(E.refRound(S.code,S.ref.length).pts[0]);mem.set('game',S);scores();setTimeout(step,30)};setTimeout(step,60)}
+
+function draw(){
+  const g=S.g,ph=S.phase,playing=ph==='play',my=playing&&!g.turn&&g.trick.length<4;
+  $('info').textContent=(S.code===today()?'Tageskarten':'Code '+S.code)+` · Runde ${g.r+1} von 5`+(S.attempt>1?` · ${S.attempt}. Versuch`:'');
+  const tally=p=>g.bids?`${g.won[p]} von ${g.bids[p]} Stichen`:g.dealer===p?'gibt':'hat angesagt';
+  $('bots').innerHTML=[1,2,3].map(p=>`<div class="seat ${playing&&g.turn===p&&g.trick.length<4?'on':''}"><svg aria-hidden="true"><use href="#b${p}"/></svg><b>${NAMES[p]}</b><span class="tally ${g.bids&&g.won[p]===g.bids[p]?'ok':''}">${tally(p)}</span></div>`).join('');
+  const tr=`<div id="trump"><span ${attr(g.up)} role="img" aria-label="Aufgedeckt: ${name(g.up)}">${face(g.up)}</span>${g.trump===null?'Trumpf wählen':g.trump<0?'Kein Trumpf':'Trumpf: '+SUITS[g.trump]}</div>`;
+  let mid;
+  if(playing){
+    const t=peek?g.last:g.trick,w=t.length===4?E.winner(t,g.trump).p:-1;
+    mid=tr+`<div id="trick">${t.map((x,i)=>`<span ${attr(x.c,`p${x.p} ${x.p===w?'win':''} ${!peek&&i===t.length-1?'new':''}`)} role="img" aria-label="${NAMES[x.p]}: ${name(x.c)}">${face(x.c)}</span>`).join('')}</div><div id="side">${t.length===4&&!peek?'<button id="next">Weiter</button>':g.last&&my?`<button class="ghost" id="peek">${peek?'Zurück':'Letzter Stich'}</button>`:''}</div>`;
+  }else if(ph==='bid')mid=tr+`<div style="grid-column:2/-1" id="ask"><p>Wie viele Stiche machst du?</p><div>${[...Array(g.n+1).keys()].map(b=>`<button data-b="${b}">${b}</button>`).join('')}</div></div>`;
+  else if(ph==='trump')mid=tr+`<div style="grid-column:2/-1" id="ask"><p>Ein Magier liegt auf. Du gibst, also wählst du den Trumpf.</p><div>${SUITS.map((s,i)=>`<button data-t="${i}">${s}</button>`).join('')}</div></div>`;
+  else{
+    const d=S.done.at(-1),hit=d.bids[0]===d.won[0],rank=1+[1,2,3].filter(p=>total(p)>total(0)).length;
+    mid=`<div id="ask"><h2>${ph==='end'?`${plus(total(0))} Punkte, Platz ${rank}`:`${hit?'Getroffen':'Daneben'}: ${plus(d.pts[0])} Punkte`}</h2><p>${ph==='end'?`Letzte Runde: ${plus(d.pts[0])} Punkte.`:''} Du hast ${d.bids[0]} angesagt und ${d.won[0]} gemacht.</p><div>${ph==='end'?'<button id="copy">Ergebnis kopieren</button><button class="ghost" id="again">Neue Übung</button>':`<button id="cont">Runde ${g.r+2} mit ${E.ROUNDS[g.r+1]} Karten</button>`}</div></div>`;
+  }
+  $('mid').innerHTML=mid;
+  const full=playing&&g.trick.length===4&&E.winner(g.trick,g.trump).p;
+  $('msg').textContent=!playing?(ph==='bid'?`${g.turn?NAMES[g.turn]+' spielt':'Du spielst'} zuerst aus.`:''):full!==false?(full?`${NAMES[full]} gewinnt den Stich.`:'Du gewinnst den Stich.'):`${my?'Du bist dran':NAMES[g.turn]+' ist dran'} · deine Stiche: ${g.won[0]} von ${g.bids[0]}`;
+  const ok=my?E.legal(g.hands[0],g.trick):[];
+  $('hand').className=my?'my':'';
+  $('hand').innerHTML=g.hands[0].map(c=>`<button ${attr(c)} data-c="${c}" aria-label="${name(c)}" ${ok.includes(c)?'':'disabled'}>${face(c)}</button>`).join('');
+  scores();
+}
+function scores(){
+  $('th').innerHTML='<tr><th>Karten</th>'+NAMES.map((n,p)=>`<th class="${p?'':'me'}">${n}</th>`).join('')+'</tr>';
+  $('tb').innerHTML=E.ROUNDS.map((n,r)=>{const d=S.done[r];return`<tr><th>${n}</th>`+NAMES.map((_,p)=>`<td class="${p?'':'me'}">${d?`${plus(d.pts[p])}<small>${d.won[p]} von ${d.bids[p]}</small>`:'–'}</td>`).join('')+'</tr>'}).join('');
+  $('tf').innerHTML='<tr><th>Summe</th>'+NAMES.map((_,p)=>`<td class="${p?'':'me'}">${plus(total(p))}</td>`).join('')+'</tr>';
+  $('ref').textContent=S.phase!=='end'?'Am Ende siehst du auch, was ein Bot mit deinen Karten geholt hätte.':S.ref.length<5?'Ein Bot spielt gerade deine Karten nach …':`Ein Bot auf deinem Platz hätte mit denselben Karten ${plus(sum(S.ref))} Punkte geholt.`;
+}
+function share(){return`Stichprobe ${S.code}: ${plus(total(0))} Punkte${S.attempt>1?` (${S.attempt}. Versuch)`:''}\n`+S.done.map((d,r)=>`${E.ROUNDS[r]} Karten: ${d.won[0]} von ${d.bids[0]} ${d.won[0]===d.bids[0]?'✓':'✗'} ${plus(d.pts[0])}`).join('\n')+(S.ref.length===5?`\nBot mit denselben Karten: ${plus(sum(S.ref))}`:'')}
+$('hand').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled)mine(+b.dataset.c)};
+$('mid').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.b)bid(+b.dataset.b);
+  else if(b.dataset.t){S.g.trump=+b.dataset.t;S.phase='bid';go()}
+  else if(b.id==='next')close();
+  else if(b.id==='peek'){peek=!peek;draw()}
+  else if(b.id==='cont')round(S.g.r+1);
+  else if(b.id==='again')practice();
+  else if(b.id==='copy'){try{await navigator.clipboard.writeText(share());b.textContent='Kopiert'}catch{const t=document.createElement('p');t.style.whiteSpace='pre-line';t.style.userSelect='all';t.textContent=share();b.replaceWith(t)}}
+};
+const practice=()=>start('übung-'+Math.random().toString(36).slice(2,7));
+$('cf').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toLowerCase().replace(/\s+/g,'-');if(c){$('code').value='';start(c);scrollTo(0,0)}else $('code').focus()};
+$('daily').onclick=()=>{start(today());scrollTo(0,0)};
+$('rand').onclick=()=>{practice();scrollTo(0,0)};
+for(const i of['fast','auto']){$(i).checked=!!mem.get(i);$(i).onchange=()=>{mem.set(i,$(i).checked);if(S.phase==='play')go()}}
+const boot=d=>{const s=d?.S||mem.get('game');const old=s&&s.phase==='end'&&/^\d{4}-/.test(s.code)&&s.code!==today();if(s?.g&&!old){S=s;go()}else start(today())};
+const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data);
+}</script></body></html>
